@@ -7,6 +7,7 @@ import reportWebVitals from './reportWebVitals';
 import { CssBaseline, ThemeProvider, createTheme } from '@mui/material';
 import GeneradQuestionList from './views/GeneratedQuestionList';
 import WarningsPage from './views/WarningsPage';
+import Evaluations from './views/Evaluations';
 
 const root = ReactDOM.createRoot(
   document.getElementById('root') as HTMLElement
@@ -18,9 +19,11 @@ root.render(
       <CssBaseline />
       <BrowserRouter>
         <Routes>
-          <Route path="/" element={<App />} />
+          {/* <Route path="/" element={<App />} /> */}
+          <Route path="/" element={<Evaluations />} />
           <Route path="/question-list" element={<GeneradQuestionList />} />
           <Route path="/warning" element={<WarningsPage />} />
+          {/* <Route path="/elevations" element={<Evaluations />} /> */}
         </Routes>
       </BrowserRouter>
 

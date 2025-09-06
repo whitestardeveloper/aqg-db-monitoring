@@ -87,6 +87,28 @@ export default function DataTable({ questionList, allSourcesData }: DataTablePro
     }
   };
 
+
+
+  const getJsonArrayReview = (questionRawList: any) => {
+
+    if (typeof questionRawList === "string") {
+      questionRawList = questionRawList
+        .replace(/```json|```/g, '') // ```json ve ``` gibi kod bloklarını temizle
+        .replace(/\n/g, '') // Satır sonu karakterlerini temizle
+        .replace(/\r/g, '') // Windows carriage return'leri temizle
+        .replace(/,(\s*[\]}])/g, '$1'); // Fazladan virgül varsa, temizle (örnek: "[1, 2,]" -> "[1, 2]")
+    }
+
+    try {
+
+      return Array.isArray(questionRawList) ? questionRawList : [];
+    } catch (error) {
+      // console.error("JSON.parse hata:", error);
+      return []; // JSON.parse hatası varsa boş dizi döndürelim
+    }
+  };
+
+
   // console.log(questionList);
 
   return (
@@ -134,9 +156,9 @@ export default function DataTable({ questionList, allSourcesData }: DataTablePro
 
                     <Box sx={{ display: 'flex', flexDirection: 'row', gap: 2 }}>
                       <Box sx={{ border: '2px solid #eee', borderRadius: 8, p: 2, flex: 1, minWidth: 600 }}>
-                        <Typography variant="h6" color="#dece85">Üretilen Soru</Typography>
-                        <MarkdownPreview source={JSON.stringify(x?.data?.generated_questions, null, 4)} style={{ padding: 16 }} />
-                        {/* <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+                        <Typography variant="h6" color="#dece85">Üretilen Sorular</Typography>
+                        {/* <MarkdownPreview source={JSON.stringify(x?.data?.generated_questions, null, 4)} style={{ padding: 16 }} /> */}
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
                           {getJsonArrayQuestion(x?.data?.generated_questions).map((q: any, qIndex: number) =>
                             <QuestionCard
                               questionType={x?.questions_info?.question_type}
@@ -144,12 +166,34 @@ export default function DataTable({ questionList, allSourcesData }: DataTablePro
                               questionIndex={qIndex + 1}
                             />
                           )}
-                        </Box> */}
+                        </Box>
                       </Box>
 
                       <Box sx={{ border: '2px solid #eee', borderRadius: 8, p: 2, flex: 1 }}>
                         <Typography variant="h6" color="#dece85">Değerlendirmeler</Typography>
-                        <MarkdownPreview source={JSON.stringify(x?.review[0]?.question_rates, null, 4)} style={{ padding: 16 }} />
+                        {/* <MarkdownPreview source={JSON.stringify(x?.review[0]?.question_rates, null, 4)} style={{ padding: 16 }} /> */}
+                        {x.review && x.review.length > 0 && x.review[0].question_rates && getJsonArrayReview(x?.review[0].question_rates).length === 3 ? (
+                          showedReviewerQuestionIds.findIndex(i => i === index) === - 1 ? (
+                            <ReviewerCard
+                              reviwer_rates={getJsonArrayReview(x?.review[0].question_rates)}
+                              reviewer_name={x.review[0]?.reviewer_name}
+                              reviewer_mail={x.review[0]?.reviwer_mail}
+                              reviwer_type={x.review[0]?.reviewer_type}
+                              onShowDetail={() => handleOpenReviwer(index)}
+                            />
+                          ) : (
+                            <ReviewerDetail
+                              reviwer_rates={getJsonArrayReview(x?.review[0].question_rates)}
+                              reviewer_name={x.review[0]?.reviewer_name}
+                              reviewer_mail={x.review[0]?.reviwer_mail}
+                              reviwer_type={x.review[0]?.reviewer_type}
+                              onCloseDetail={() => handleOpenReviwer(index)}
+                            />
+                          )
+                        ) : (
+                          openReviewDialogKey === x.key && <Typography color="#008ecefe" mt={2}>Hiç değerlendirme Eklenmedi !</Typography>
+                        )}
+
                         {/* {x?.review && Array.isArray(x?.review) ? (
                           x?.review?.map((r: any) => (
                             showedReviewerQuestionIds.findIndex(i => i === index) > - 1 ? (
@@ -162,13 +206,13 @@ export default function DataTable({ questionList, allSourcesData }: DataTablePro
                           openReviewDialogKey === x.key && <Typography color="#008ecefe" mt={2}>Hiç değerlendirme Eklenmedi !</Typography>
                         )} */}
 
-                        {openReviewDialogKey === x.key ? (
+                        {/* {openReviewDialogKey === x.key ? (
                           <ReviewerForm open={openReviewDialogKey === ''} setOpen={(open: boolean) => setOpenReviewDialogKey('')} questionKey={x?.key} reviwerList={x?.review && Array.isArray(x?.review) ? x?.review : []} />
                         ) : (
                           <Button variant="contained" startIcon={<PlaylistAddIcon />} sx={{ mt: 2 }} onClick={() => setOpenReviewDialogKey(x.key)}>
                             Değerlemdirme Ekle
                           </Button>
-                        )}
+                        )} */}
 
                         {/* <AddReviewerDialog open={openReviewDialog} setOpen={setOpenReviewDialog} questionId={x.id} /> */}
                         <QuestionSourceDialog

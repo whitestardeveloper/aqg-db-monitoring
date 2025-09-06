@@ -7,18 +7,28 @@ import Filters from '../Filters';
 import { useLocation } from 'react-router-dom';
 import { Pagination, Stack } from '@mui/material';
 import { firebaseConfig, getJsonArrayFromRaw } from '../utils';
+import dataJson from '../auto-question-gen-default-rtdb-export.json';
 const dJSON = require('dirty-json');
+
+interface DataJsonType {
+  'generated-question-list': Record<string, any>;
+  'question-gen-sources': Record<string, any>;
+}
+
+const typedDataJson: DataJsonType = dataJson as DataJsonType;
 
 
 // Firebase uygulamasını başlatın
-const app = initializeApp(firebaseConfig);
+// const app = initializeApp(firebaseConfig);
 
 // Veritabanı referansını alın
-const database = getDatabase(app);
-const dbRef = ref(database, 'generated-question-list');
-const dbQuery = query(dbRef, orderByChild('index'), startAt(1), limitToFirst(7560));
+// const database = getDatabase(app);
+// const dbRef = ref(database, 'generated-question-list');
+// const dbQuery = query(dbRef, orderByChild('index'), startAt(1), limitToFirst(7560));
 
-const allSourcesDataRef = ref(database, 'question-gen-sources');
+// const allSourcesDataRef = ref(database, 'question-gen-sources');
+
+
 
 const TAKE_ITEM_COUNT = 25;
 
@@ -131,63 +141,100 @@ function GeneradQuestionList() {
   };
 
 
+
+
+  const dataBuild = () => {
+
+    let arr_updated: any[] = [];
+    let q_list: any[] = [];
+
+    let error_json_array_ids: string[] = [];
+
+
+    const data = typedDataJson['generated-question-list'];
+    Object.entries(data).forEach(([key, item]: [string, any]) => {
+      arr_updated.push({ ...item, key: key })
+
+      const arr = getJsonArrayQuestion(item?.data?.generated_questions);
+
+      if (arr.length === 3) {
+        q_list = q_list.concat(arr)
+      }
+
+      const reviewArr: any[] = item.review && item.review.length > 0 && item.review[0].question_rates ? getJsonArrayReview(item?.review[0].question_rates) : [];
+      console.log(reviewArr)
+
+      // console.log(reviewArr)
+      if (reviewArr.length !== 3) {
+        error_json_array_ids.push(key)
+      } else {
+        reviewArr.forEach((review, index) => {
+          const evaluations = review.evaluations;
+          if (!evaluations || typeof evaluations !== "object") {
+            error_json_array_ids.push(key);
+            return;
+          }
+          // Check each required question for validity
+          const requiredQuestions = ["q1", "q2", "q3", "q4", "q5", "q6"];
+          // missing required questions
+          if (Object.keys(evaluations).length !== requiredQuestions.length) {
+            error_json_array_ids.push(key);
+            return;
+          }
+
+          for (const question of requiredQuestions) {
+            const evaluation = evaluations[question];
+            if (!evaluation || typeof evaluation !== "object") {
+              error_json_array_ids.push(key);
+              break;
+            }
+
+            // Check for required fields in each evaluation
+            const { description, evaluation_question, evaluation_type, evaluation_value } = evaluation;
+            if (!description || !evaluation_question || !evaluation_type || !evaluation_value) {
+              error_json_array_ids.push(key);
+              break;
+            }
+
+          }
+        });
+      }
+
+    });
+
+    if (data !== null) {
+      // const unique_error_json_array_ids = [...new Set(error_json_array_ids)];
+      const unique_error_json_array_ids = error_json_array_ids.filter((v, i, a) => a.indexOf(v) === i);
+      console.log(unique_error_json_array_ids)
+      console.log(unique_error_json_array_ids.length)
+
+      let vals = arr_updated;
+      vals = vals.sort((prev: any, next: any) => prev.index - next.index)
+      // vals = vals.filter(v => error_json_array_ids.findIndex((e: any) => e === v.key) > -1)
+      setItems(vals as any);
+    }
+  }
+
+
+  //question sources get
+  const sourcesBuild = () => {
+    const data = typedDataJson['question-gen-sources'];
+    let arr_updated: any[] = [];
+
+    Object.entries(data).forEach(([key, item]: [string, any]) => {
+      arr_updated.push({ ...item, key: key })
+    });
+
+    if (data !== null) {
+      let vals = arr_updated;
+      vals = vals.sort((prev: any, next: any) => prev.index - next.index)
+      setAllSourcesData(vals as any);
+    }
+  };
+
   useEffect(() => {
-
-    //question sources get
-    onValue(allSourcesDataRef, (snapshot) => {
-      const data = snapshot.val();
-      let arr_updated: any[] = [];
-
-      Object.entries(data).forEach(([key, item]: [string, any]) => {
-        arr_updated.push({ ...item, key: key })
-      });
-
-      if (data !== null) {
-        let vals = arr_updated;
-        vals = vals.sort((prev: any, next: any) => prev.index - next.index)
-        setAllSourcesData(vals as any);
-      }
-    });
-
-    //question list get
-    onValue(dbQuery, (snapshot) => {
-      const data = snapshot.val();
-      let arr_updated: any[] = [];
-      let q_list: any[] = [];
-
-
-      let error_json_array_ids: string[] = [];
-
-      Object.entries(data).forEach(([key, item]: [string, any]) => {
-        arr_updated.push({ ...item, key: key })
-
-        const arr = getJsonArrayQuestion(item?.data?.generated_questions);
-
-        if (arr.length === 3) {
-          q_list = q_list.concat(arr)
-        }
-
-        const reviewArr: any[] = item.review && item.review.length > 0 && item.review[0].question_rates ? getJsonArrayReview(item?.review[0].question_rates) : [];
-        console.log(reviewArr)
-
-        // console.log(reviewArr)
-        if (reviewArr.length !== 3){
-          error_json_array_ids.push(key)
-        }
-
-      });
-
-      if (data !== null) {
-
-        console.log(error_json_array_ids)
-        console.log(error_json_array_ids.length)
-
-        let vals = arr_updated;
-        vals = vals.sort((prev: any, next: any) => prev.index - next.index)
-        // vals = vals.filter(v => error_json_array_ids.findIndex((e: any) => e === v.key) > -1)
-        setItems(vals as any);
-      }
-    });
+    sourcesBuild();
+    dataBuild();
   }, []);
 
 
